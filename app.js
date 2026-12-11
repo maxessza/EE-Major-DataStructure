@@ -135,7 +135,7 @@
           '<div class="topic-grid">' + topicCards + '</div></section>' +
         '<section class="examband"><div class="examband-copy"><span>MOCK EXAM / 50 QUESTIONS</span>' +
           '<h3>' + (last ? 'คะแนนล่าสุด ' + last.score + '/' + last.total : 'พร้อมลองทำข้อสอบหรือยัง?') + '</h3>' +
-          '<p>' + (last ? 'แต่ละหมวดจะพักข้อที่เพิ่งออกไว้จนกว่าจะหมุนคลังครบ' : 'หนึ่งรอบมี 50 ข้อ ครอบคลุมทุกหมวด และดูเฉลยหลังส่งข้อสอบ') + '</p></div>' +
+          '<p>' + (last ? 'แต่ละหมวดจะพักข้อที่เพิ่งออกไว้จนกว่าจะหมุนคลังครบ' : 'หนึ่งรอบมี 50 ข้อ ครอบคลุมทุกหมวด ส่งทีละข้อและดูเฉลยได้ทันที') + '</p></div>' +
           '<button class="button-primary" data-action="exam">สุ่มข้อสอบรอบใหม่ <span class="arrow">↗</span></button></section>' +
       '</div>';
   }
@@ -190,14 +190,16 @@
         (checked ? (pos === total ? 'จบการฝึก' : 'ข้อต่อไป') : 'ส่งคำตอบ · ดูเฉลย') + ' <span>' + (checked ? '→' : '↗') + '</span></button>' +
         (!checked ? '<button type="button" class="button-light" data-action="next">ข้ามข้อนี้ →</button>' : '');
     } else {
-      controls = '<button type="button" class="button-dark" data-action="' + (pos === total ? 'submit-exam' : 'next') + '">' +
-        (pos === total ? 'ส่งข้อสอบ' : 'ข้อถัดไป') + ' <span>↗</span></button>';
+      controls = '<button type="button" class="button-dark" data-action="' +
+        (checked ? (pos === total ? 'submit-exam' : 'next') : 'check') + '">' +
+        (checked ? (pos === total ? 'ดูผลสอบ' : 'ข้อต่อไป') : 'ส่งคำตอบ · ดูเฉลย') +
+        ' <span>' + (checked ? '→' : '↗') + '</span></button>';
     }
 
     var input = '<div class="answer-list" role="group" aria-label="ตัวเลือกคำตอบ A ถึง D">' +
       q.options.map(function (_, i) { return choiceMarkup(q, i, answer); }).join('') + '</div>';
 
-    var feedback = checked && state.mode === 'practice'
+    var feedback = checked
       ? '<div class="session-feedback ' + (isRight ? 'correct' : 'incorrect') + '" role="status">' +
         '<strong>' + (isRight ? 'ถูกต้อง · มองเห็นหลักคิดแล้ว' : 'ยังไม่ตรง ลองเทียบกับเหตุผลนี้') + '</strong>' +
         '<div>เฉลย ' + String.fromCharCode(65 + Number(q.answer)) + ': ' +
@@ -206,19 +208,21 @@
       : '';
 
     var nav = state.questions.map(function (item, i) {
-      var has = state.answers[item.id] !== undefined && state.answers[item.id] !== '';
+      var has = !!state.checked[item.id];
       var cls = (i === state.index ? 'current ' : '') + (has ? 'answered' : '');
       return '<button type="button" class="' + cls + '" data-jump="' + i + '" aria-label="ไปข้อ ' + (i + 1) + '" aria-current="' + (i === state.index ? 'step' : 'false') + '">' +
         String(i + 1).padStart(2, '0') + '</button>';
     }).join('');
-    var answered = Object.keys(state.answers).filter(function (key) { return state.answers[key] !== ''; }).length;
+    var answered = state.questions.filter(function (item) { return !!state.checked[item.id]; }).length;
     var code = q.code ? '<div class="code-panel"><pre>' + codeMarkup(q.code) + '</pre></div>' : '';
     var difficultyClass = q.difficulty === 'Challenging' ? ' level-hard' : '';
 
     root.innerHTML = '<div class="page-wrap session-view">' +
       '<div class="session-top"><button type="button" class="back-button" data-action="home">← กลับหน้าหลัก</button>' +
       '<div class="session-label"><strong>' + esc(title) + '</strong>' +
-      (state.mode === 'exam' ? 'เลือกคำตอบให้ครบ แล้วส่งเพื่อดูเฉลย' : 'ตอบทีละข้อแล้วกดส่ง เพื่อดูเฉลยและคำอธิบายทันที') + '</div></div>' +
+      (state.mode === 'exam'
+        ? 'ตอบและส่งทีละข้อ เพื่อดูเฉลยและคำอธิบายทันที'
+        : 'ตอบทีละข้อแล้วกดส่ง เพื่อดูเฉลยและคำอธิบายทันที') + '</div></div>' +
       '<div class="session-progress" aria-label="ความคืบหน้า ' + pos + ' จาก ' + total + '"><span style="width:' + Math.round(pos / total * 100) + '%"></span></div>' +
       '<div class="session-layout"><article class="question-card"><div class="question-meta">' +
       '<span class="tag">' + esc(q.topicTitle) + '</span><span class="tag type-tag">' + esc(labels[q.type]) + '</span>' +
@@ -229,7 +233,7 @@
       '<aside class="navigator-card"><h3>ข้อในรอบนี้</h3><p>' + answered + '/' + total + ' ตอบแล้ว</p>' +
       '<div class="navigator-grid">' + nav + '</div><div class="navigator-legend"><span><i class="legend-dot"></i>ตอบแล้ว</span><span><i class="legend-dot empty"></i>ยังไม่ตอบ</span></div>' +
       '<div class="exam-note">' + (state.mode === 'exam'
-        ? 'ข้อสอบสุ่ม 5 ข้อจากแต่ละหมวด รวม 50 ข้อ เฉลยแสดงหลังส่งข้อสอบ'
+        ? 'ข้อสอบสุ่ม 5 ข้อจากแต่ละหมวด รวม 50 ข้อ ส่งทีละข้อและดูเฉลยได้ทันที'
         : 'ฝึก 15 ข้อจากคลัง 40 ข้อ โดยพักข้อที่เพิ่งทำแล้วไว้ก่อน') + '</div></aside></div></div>';
 
   }
@@ -242,7 +246,7 @@
   }
   function checkCurrent() {
     var q = state.questions[state.index];
-    if (!q || state.mode !== 'practice' || state.checked[q.id]) return;
+    if (!q || state.checked[q.id]) return;
     if (state.answers[q.id] === undefined) return;
     state.checked[q.id] = true;
     renderSession();
@@ -267,9 +271,9 @@
 
   function submitExam() {
     var missing = state.questions.filter(function (q) {
-      return state.answers[q.id] === undefined || state.answers[q.id] === '';
+      return !state.checked[q.id];
     }).length;
-    if (missing && !window.confirm('ยังมี ' + missing + ' ข้อที่ไม่ได้ตอบ ต้องการส่งข้อสอบเลยหรือไม่?')) return;
+    if (missing && !window.confirm('ยังมี ' + missing + ' ข้อที่ยังไม่ได้ส่ง ต้องการดูผลสอบเลยหรือไม่?')) return;
     finish();
   }
   function finish() {
