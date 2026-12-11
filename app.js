@@ -187,7 +187,7 @@
 
     if (state.mode === 'practice') {
       controls = '<button type="button" class="button-dark" data-action="' + (checked ? 'next' : 'check') + '">' +
-        (checked ? (pos === total ? 'จบการฝึก' : 'ข้อต่อไป') : 'ตรวจคำตอบ') + ' <span>' + (checked ? '→' : '↗') + '</span></button>' +
+        (checked ? (pos === total ? 'จบการฝึก' : 'ข้อต่อไป') : 'ส่งคำตอบ · ดูเฉลย') + ' <span>' + (checked ? '→' : '↗') + '</span></button>' +
         (!checked ? '<button type="button" class="button-light" data-action="next">ข้ามข้อนี้ →</button>' : '');
     } else {
       controls = '<button type="button" class="button-dark" data-action="' + (pos === total ? 'submit-exam' : 'next') + '">' +
@@ -218,7 +218,7 @@
     root.innerHTML = '<div class="page-wrap session-view">' +
       '<div class="session-top"><button type="button" class="back-button" data-action="home">← กลับหน้าหลัก</button>' +
       '<div class="session-label"><strong>' + esc(title) + '</strong>' +
-      (state.mode === 'exam' ? 'เลือกคำตอบให้ครบ แล้วส่งเพื่อดูเฉลย' : 'ตอบแล้วกดตรวจ เพื่ออ่านเหตุผลประกอบ') + '</div></div>' +
+      (state.mode === 'exam' ? 'เลือกคำตอบให้ครบ แล้วส่งเพื่อดูเฉลย' : 'ตอบทีละข้อแล้วกดส่ง เพื่อดูเฉลยและคำอธิบายทันที') + '</div></div>' +
       '<div class="session-progress" aria-label="ความคืบหน้า ' + pos + ' จาก ' + total + '"><span style="width:' + Math.round(pos / total * 100) + '%"></span></div>' +
       '<div class="session-layout"><article class="question-card"><div class="question-meta">' +
       '<span class="tag">' + esc(q.topicTitle) + '</span><span class="tag type-tag">' + esc(labels[q.type]) + '</span>' +
